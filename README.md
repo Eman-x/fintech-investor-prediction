@@ -4,7 +4,9 @@
 > startup from raw clickstream logs — 95k activity events distilled into 2,950 user sessions,
 > six ML models compared, and **XGBoost reaching 93% test accuracy**, plus Power BI
 > dashboards for visitors and investors.
-> Completed as the capstone of the **Big Data & AI Bootcamp** Machine Learning track.
+> Completed as the capstone of the **Big Data & AI Bootcamp** Machine Learning track,
+> and since modernized into an **installable, tested Python package** with a
+> **FastAPI scoring endpoint**, Docker image and CI.
 
 
 
@@ -98,6 +100,48 @@ marketing can then target.
 ### XGBoost Confusion Matrix
 
 ![XGBoost Confusion Matrix](screenshots/xgboost_confusion_matrix.png)
+
+## From Notebook to Service
+---
+
+The original notebook pipeline is now a package under [`src/investor_prediction/`](src/investor_prediction)
+with the preprocessing, SMOTE oversampling and XGBoost model wrapped in a single
+scikit-learn pipeline — so raw session rows go in and predictions come out, with
+oversampling applied only at fit time to avoid leaking into evaluation.
+
+**Train**
+
+```bash
+pip install -e ".[api,dev]"
+python -m investor_prediction.train --data Datasets/Final_extracted_dataset.csv
+```
+
+**Serve & score**
+
+```bash
+uvicorn investor_prediction.api:app
+```
+
+```bash
+curl -X POST localhost:8000/predict -H "Content-Type: application/json" -d '{
+  "browser": "Mobile Safari", "device_type": "Mobile", "os": "iOS",
+  "path1": "investor", "path2": "opportunity", "path3": "list",
+  "event_type": "submit", "day_name": "Tuesday", "day_parts": "Evening",
+  "week_label": "Weekday", "duration_minutes": 19.0,
+  "total_pages": 80, "number_of_pages": 4
+}'
+```
+
+Interactive API docs are at `localhost:8000/docs` once running.
+
+**Test / Docker**
+
+```bash
+pytest                                      # unit + end-to-end API tests
+docker build -t investor-prediction . && docker run -p 8000:8000 investor-prediction
+```
+
+Tests run on every push via [GitHub Actions](.github/workflows/ci.yml).
 
 ## Team Members
 ---
