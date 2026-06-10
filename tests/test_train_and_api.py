@@ -15,8 +15,9 @@ DATA = "Datasets/Final_extracted_dataset.csv"
 def trained_model(tmp_path_factory):
     df = load_dataset(DATA)
     # small stratified sample keeps the suite fast
-    sample = df.groupby("invest", group_keys=False).apply(
-        lambda g: g.sample(min(len(g), 150), random_state=0)
+    sample = pd.concat(
+        g.sample(min(len(g), 150), random_state=0)
+        for _, g in df.groupby("invest")
     )
     X, y = split_features_target(sample)
     pipeline = build_pipeline()
